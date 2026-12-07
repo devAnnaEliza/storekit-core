@@ -11,32 +11,17 @@ body {
   min-height: 100%;
   margin: 0;
   font-family: var(--font-body);
-  background:
-    radial-gradient(circle at top left, rgba(56, 189, 248, 0.14), transparent 30rem),
-    radial-gradient(circle at bottom right, rgba(99, 102, 241, 0.12), transparent 34rem),
-    linear-gradient(
-      135deg,
-      var(--color-background-start) 0%,
-      var(--color-background-middle) 52%,
-      var(--color-background-end) 100%
-    );
+  background: var(--color-background);
   color: var(--color-text);
-  background-attachment: fixed;
 }
 
-body::before {
-  content: "";
-  position: fixed;
-  right: -21rem;
-  bottom: -15rem;
-  z-index: 0;
-  width: min(42rem, 80vw);
-  height: min(42rem, 80vw);
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: contain;
-  opacity: 0.04;
-  pointer-events: none;
+:focus-visible {
+  outline: 2px solid var(--color-brand-accent);
+  outline-offset: 4px;
+}
+
+.home-hero :focus-visible {
+  outline-color: var(--color-text-inverse);
 }
 
 button,
@@ -73,22 +58,6 @@ a {
 
 .font-body {
   font-family: var(--font-body);
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  color: var(--color-heading);
-}
-
-p,
-span,
-label,
-li {
-  color: var(--color-text);
 }
 
 small {

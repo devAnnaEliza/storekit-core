@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { homeConfig } from '@/config/store/home.config'
 import ProductCard from '@/features/products/components/ProductCard'
 import { getProducts } from '@/features/products/services/products.service'
 
@@ -7,75 +8,76 @@ import './Home.css'
 
 function Home() {
   const [products, setProducts] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [status, setStatus] = useState('loading')
+  const [attempt, setAttempt] = useState(0)
+  const { hero } = homeConfig
 
   useEffect(() => {
-    async function loadProducts() {
-      try {
-        const data = await getProducts()
-        setProducts(data)
-      } catch {
-        setError('Não foi possível carregar os produtos.')
-      } finally {
-        setLoading(false)
-      }
-    }
+    const controller = new AbortController()
 
-    loadProducts()
-  }, [])
+    getProducts({ signal: controller.signal })
+      .then((data) => {
+        if (controller.signal.aborted) return
+        setProducts(data)
+        setStatus('loaded')
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setStatus('error')
+      })
+
+    return () => controller.abort()
+  }, [attempt])
 
   return (
-    <main className="home">
+    <>
       <section className="home-hero">
         <div className="home-hero__content">
-          <p className="home-hero__eyebrow">Loja virtual modular</p>
-
-          <h1 className="home-hero__title">StoreKit Core</h1>
-
-          <p className="home-hero__description">
-            Uma base clara, moderna e reutilizável para criar lojas virtuais
-            profissionais para diferentes segmentos.
-          </p>
-
+          <h1>{hero.title}</h1>
+          <p>{hero.description}</p>
           <a href="#catalog" className="home-hero__button">
-            Explorar catálogo
+            {hero.primaryAction} <span aria-hidden="true">↓</span>
           </a>
         </div>
-
-        <div className="home-hero__preview">
-          {!loading && !error && products.length > 0 && (
-            <ProductCard product={products[0]} />
-          )}
-        </div>
+        <img
+          className="home-hero__image"
+          src={hero.image}
+          alt={hero.imageAlt}
+          fetchPriority="high"
+        />
       </section>
 
-      <section id="catalog" className="home-catalog">
+      <section id="catalog" className="home-catalog" aria-labelledby="catalog-title">
         <header className="home-catalog__header">
-          <h2>Catálogo demonstrativo</h2>
+          <h2 id="catalog-title">Catálogo</h2>
+          {status === 'loaded' && products.length > 0 && (
+            <p>{products.length} {products.length === 1 ? 'produto' : 'produtos'}</p>
+          )}
         </header>
 
-        {loading && (
+        {status === 'loading' && <p role="status">Carregando produtos…</p>}
+
+        {status === 'error' && (
           <div className="home-feedback">
-            <p>Carregando produtos...</p>
+            <p role="alert">Não foi possível carregar os produtos.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setStatus('loading')
+                setAttempt((previous) => previous + 1)
+              }}
+            >
+              Tentar novamente
+            </button>
           </div>
         )}
 
-        {!loading && error && (
-          <div className="home-feedback home-feedback--error">
-            <p>{error}</p>
-          </div>
-        )}
-
-        {!loading && !error && (
+        {status === 'loaded' && (products.length ? (
           <div className="home-catalog__grid">
-            {products.map(product => (
-              <ProductCard key={product.id} product={product} />
-            ))}
+            {products.map((product) => <ProductCard key={product.id} product={product} />)}
           </div>
-        )}
+        ) : <p role="status">Nenhum produto disponível no momento.</p>)}
       </section>
-    </main>
+    </>
   )
 }
 

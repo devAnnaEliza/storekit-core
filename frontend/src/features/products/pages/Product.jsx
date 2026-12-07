@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
+import { formatPrice } from '@/lib/currency'
 import { useCart } from '@/features/cart/hooks/useCart'
 import { getProductById } from '@/features/products/services/products.service'
 
@@ -14,18 +15,28 @@ function sortVariants(variants = []) {
 
 function Product() {
   const { id } = useParams()
+
+  return <ProductDetail key={id} id={id} />
+}
+
+function ProductDetail({ id }) {
   const { addToCart } = useCart()
 
   const [product, setProduct] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [selectedVariant, setSelectedVariant] = useState(null)
   const [feedbackMessage, setFeedbackMessage] = useState('')
   const [feedbackType, setFeedbackType] = useState('success')
 
   useEffect(() => {
+    const controller = new AbortController()
+
     async function loadProduct() {
       try {
-        const data = await getProductById(id)
+        const data = await getProductById(id, { signal: controller.signal })
+        if (controller.signal.aborted || !data) return
+
         const sortedVariants = sortVariants(data.variants)
         const firstAvailableVariant = sortedVariants.find(
           (variant) => (variant.stock_quantity ?? 0) > 0,
@@ -33,29 +44,32 @@ function Product() {
 
         setProduct(data)
         setSelectedVariant(firstAvailableVariant || null)
+      } catch {
+        if (!controller.signal.aborted) setLoadError(true)
       } finally {
-        setLoading(false)
+        if (!controller.signal.aborted) setLoading(false)
       }
     }
 
     loadProduct()
+    return () => controller.abort()
   }, [id])
 
   if (loading) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-80px)] max-w-6xl items-center px-6 py-10">
-        <p className="font-body text-white/70">Carregando produto...</p>
-      </main>
+      <div className="mx-auto flex min-h-[calc(100vh-80px)] max-w-6xl items-center px-6 py-10">
+        <p className="font-body text-(--color-text-muted)">Carregando produto...</p>
+      </div>
     )
   }
 
   if (!product) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-80px)] max-w-6xl items-center px-6 py-10">
-        <h1 className="font-ui text-2xl font-semibold text-white">
-          Produto não encontrado.
+      <div className="mx-auto flex min-h-[calc(100vh-80px)] max-w-6xl items-center px-6 py-10">
+        <h1 className="font-ui text-2xl font-semibold text-(--color-heading)">
+          {loadError ? 'Não foi possível carregar o produto.' : 'Produto não encontrado.'}
         </h1>
-      </main>
+      </div>
     )
   }
 
@@ -63,10 +77,8 @@ function Product() {
   const defaultVariant = variants[0]
 
   const hasSelectableVariants =
-    variants.length > 1 || variants[0]?.name !== 'Único'
+    variants.length > 1 || (variants.length === 1 && variants[0].name !== 'Único')
 
-  const selectedStock = selectedVariant?.stock_quantity ?? 0
-  const isSelectedVariantAvailable = selectedStock > 0
 
   function handleAddToCart() {
     const variantToAdd = hasSelectableVariants ? selectedVariant : defaultVariant
@@ -84,50 +96,43 @@ function Product() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-8 sm:py-10 lg:py-14">
+    <div className="mx-auto max-w-6xl px-6 py-8 sm:py-10 lg:py-14">
       <Link
         to="/"
-        className="font-ui mb-8 inline-flex text-sm font-medium text-white/60 transition hover:text-white"
+        className="font-ui mb-8 inline-flex text-sm font-medium text-(--color-text-muted) transition hover:text-(--color-brand-accent)"
       >
         ← Voltar para a loja
       </Link>
 
       <section className="grid items-center gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14">
-        <div className="rounded-4xl border border-white/10 bg-white/5 p-3 backdrop-blur-md">
-          <div className="flex aspect-square items-center justify-center rounded-3xl border border-dashed border-white/20 bg-white/4 p-8 text-center">
-            <span className="font-ui text-xs font-semibold uppercase tracking-[0.2em] text-white/45">
-              Imagem do produto
-            </span>
-          </div>
-        </div>
+        <img
+          src={product.image}
+          alt={product.name}
+          className="aspect-square w-full bg-(--color-brand-primary) object-contain"
+        />
 
         <div className="flex flex-col">
-          <p className="font-ui mb-3 text-xs font-semibold uppercase tracking-[0.35em] text-white/45">
-            Produto
-          </p>
-
-          <h1 className="font-brand text-4xl font-semibold leading-tight tracking-wide text-white sm:text-5xl lg:text-6xl">
+          <h1 className="font-brand text-4xl font-semibold leading-tight tracking-wide text-(--color-heading) sm:text-5xl lg:text-6xl">
             {product.name}
           </h1>
 
-          <p className="font-body mt-5 max-w-xl text-base leading-8 text-white/70">
-            Produto demonstrativo do StoreKit Core. Esta área pode ser adaptada
-            para descrever qualquer item, coleção ou serviço vendido pela loja.
+          <p className="font-body mt-5 max-w-xl text-base leading-8 text-(--color-text-muted)">
+            {product.description}
           </p>
 
-          <div className="mt-7 rounded-3xl border border-white/10 bg-white/5 p-5 backdrop-blur-md sm:w-fit">
-            <p className="font-ui text-xs font-semibold uppercase tracking-[0.22em] text-white/50">
+          <div className="mt-7 rounded-sm border border-(--color-border) bg-(--color-surface-light) p-5 sm:w-fit">
+            <p className="font-ui text-xs font-semibold uppercase tracking-[0.22em] text-(--color-text-muted)">
               Preço
             </p>
 
-            <strong className="font-ui mt-2 block text-3xl font-semibold text-white">
-              R$ {Number(product.price).toFixed(2)}
+            <strong className="font-ui mt-2 block text-3xl font-semibold text-(--color-heading)">
+              {formatPrice(product.price)}
             </strong>
           </div>
 
           {hasSelectableVariants && (
             <section className="mt-8">
-              <h3 className="font-ui mb-4 text-xs font-semibold uppercase tracking-[0.25em] text-white/60">
+              <h3 className="font-ui mb-4 text-xs font-semibold uppercase tracking-[0.25em] text-(--color-text-muted)">
                 Escolha uma opção
               </h3>
 
@@ -140,6 +145,7 @@ function Product() {
                     <button
                       key={variant.id}
                       type="button"
+                      aria-pressed={isSelected}
                       disabled={isUnavailable}
                       onClick={() => {
                         setSelectedVariant(variant)
@@ -147,9 +153,9 @@ function Product() {
                       }}
                       className={`font-ui min-w-14 rounded-full border px-5 py-2.5 text-sm font-semibold transition ${
                         isSelected
-                          ? 'border-white bg-white text-slate-950'
-                          : 'border-white/15 bg-white/4 text-white hover:border-white hover:text-white'
-                      } disabled:cursor-not-allowed disabled:border-white/5 disabled:bg-white/2 disabled:text-white/25`}
+                          ? 'border-(--color-brand-accent) bg-(--color-brand-accent) text-white'
+                          : 'border-(--color-border) bg-(--color-surface-light) hover:border-(--color-brand-accent)'
+                      } disabled:cursor-not-allowed disabled:opacity-50`}
                     >
                       {variant.name}
                     </button>
@@ -161,14 +167,11 @@ function Product() {
 
           <button
             type="button"
-            disabled={
-              !selectedVariant ||
-              (selectedVariant && !isSelectedVariantAvailable)
-            }
+            disabled={!selectedVariant}
             onClick={handleAddToCart}
-            className="font-ui mt-8 inline-flex w-full items-center justify-center rounded-full bg-white px-6 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-slate-950 transition duration-300 hover:-translate-y-0.5 hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 sm:w-fit"
+            className="font-ui mt-8 inline-flex w-full items-center justify-center rounded-sm bg-(--color-brand-accent) px-6 py-4 text-sm font-semibold uppercase tracking-[0.18em] text-white transition duration-300 hover:-translate-y-0.5 hover:bg-(--color-brand-primary) disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 sm:w-fit"
           >
-            Adicionar ao carrinho
+            {selectedVariant ? 'Adicionar ao carrinho' : 'Produto indisponível'}
           </button>
 
           {feedbackMessage && (
@@ -184,7 +187,7 @@ function Product() {
           )}
         </div>
       </section>
-    </main>
+    </div>
   )
 }
 
