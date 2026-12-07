@@ -1,4 +1,4 @@
-import os
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,7 +9,7 @@ from app.routes.db import router as db_router
 from app.routes.products import router as products_router
 from app.routes.orders import router as orders_router
 
-from app.db.database import Base, engine
+from app.core.config import settings
 import app.models
 
 app = FastAPI(
@@ -17,11 +17,10 @@ app = FastAPI(
     version="0.1.0",
 )
 
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
-
 ALLOWED_ORIGINS = [
     "http://localhost:5173",
-    FRONTEND_URL,
+    "http://127.0.0.1:5173",
+    settings.frontend_url.rstrip("/"),
 ]
 
 app.add_middleware(
@@ -32,7 +31,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
+static_dir = Path(__file__).resolve().parents[1] / "static"
+app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
 app.include_router(health_router)
 app.include_router(db_router)

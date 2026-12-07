@@ -44,8 +44,7 @@ backend/
 # Rotas atuais
 
 ```txt
-GET /products
-GET /products/{id}
+GET /products/
 GET /health
 ```
 
@@ -59,6 +58,10 @@ uvicorn app.main:app --reload
 ```
 
 ---
+
+## Origem da loja
+
+Em produção, defina `FRONTEND_URL` com a origem exata da loja. Para a demo, use `https://storekit-core.vercel.app`. O backend também aceita as origens locais do Vite na porta 5173.
 
 # Objetivo
 
