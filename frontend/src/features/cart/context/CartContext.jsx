@@ -63,7 +63,6 @@ export function CartProvider({ children }) {
         productName: product.name,
         image: product.image,
         price: product.price,
-        cardPrice: 55,
         variantId: variant.id,
         variantName: variant.name,
         stockQuantity,

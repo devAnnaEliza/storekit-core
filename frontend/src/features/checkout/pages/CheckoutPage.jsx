@@ -1,14 +1,14 @@
-import { useContext, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { storeConfig } from '@/config/store/store.config'
-import { CartContext } from '@/features/cart/context/cart-context'
+import { useCart } from '@/features/cart/hooks/useCart'
 import { createOrder } from '@/features/checkout/services/orders.service'
 
-const CARD_PRICE = 55
+import { formatPrice } from '@/lib/currency'
 
 export default function CheckoutPage() {
-  const { cartItems, clearCart } = useContext(CartContext)
+  const { cartItems, clearCart, subtotal } = useCart()
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
@@ -19,7 +19,8 @@ export default function CheckoutPage() {
         (item) =>
           `- ${item.product_name}
     Tamanho: ${item.variant_name}
-    Quantidade: ${item.quantity}`,
+    Quantidade: ${item.quantity}
+    Valor unitário: ${formatPrice(item.unit_price)}`,
       )
       .join('\n\n')
 
@@ -29,9 +30,7 @@ Pedido: ${order.order_number}
 
 ${itemsMessage}
 
-Forma de pagamento:
-- Dinheiro/Pix: R$ 50,00
-- Cartão: R$ 55,00`
+Total dos produtos: ${formatPrice(order.total)}`
   }
 
   async function handleSendOrder() {
@@ -138,7 +137,7 @@ Forma de pagamento:
                   </p>
 
                   <p className="font-ui mt-1 text-base font-semibold text-(--color-heading)">
-                    R$ {Number(item.price).toFixed(2)}
+                    {formatPrice(item.price)}
                   </p>
                 </div>
               </div>
@@ -155,26 +154,9 @@ Forma de pagamento:
             Detalhes da reserva
           </h2>
 
-          <div className="mt-6 rounded-sm border border-(--color-border) bg-(--color-surface-light) p-4">
-            <p className="font-ui text-xs font-semibold uppercase tracking-[0.22em] text-(--color-heading)">
-              Valores conforme pagamento
-            </p>
-
-            <div className="font-body mt-4 space-y-3 text-sm text-(--color-text-muted)">
-              <div className="flex justify-between gap-4">
-                <span>Pix ou dinheiro</span>
-                <span className="font-ui font-semibold text-(--color-heading)">
-                  R$ {Number(cartItems[0]?.price || 50).toFixed(2)}
-                </span>
-              </div>
-
-              <div className="flex justify-between gap-4">
-                <span>Cartão</span>
-                <span className="font-ui font-semibold text-(--color-heading)">
-                  R$ {CARD_PRICE.toFixed(2)}
-                </span>
-              </div>
-            </div>
+          <div className="mt-6 flex justify-between gap-4 rounded-sm border border-(--color-border) bg-(--color-surface-light) p-4 font-semibold text-(--color-heading)">
+            <span>Total dos produtos</span>
+            <span>{formatPrice(subtotal)}</span>
           </div>
 
           <p className="font-body mt-5 text-xs leading-6 text-(--color-text-muted)">

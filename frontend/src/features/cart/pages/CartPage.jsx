@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom'
 
 import { useCart } from '@/features/cart/hooks/useCart'
+import { formatPrice } from '@/lib/currency'
 
 function CartPage() {
   const {
     cartItems,
+    subtotal,
     increaseQuantity,
     decreaseQuantity,
     removeFromCart,
@@ -62,7 +64,7 @@ function CartPage() {
                   </p>
 
                   <p className="mt-2 font-medium text-(--color-heading)">
-                    R$ {Number(item.price).toFixed(2)}
+                    {formatPrice(item.price)}
                   </p>
                 </div>
 
@@ -116,22 +118,9 @@ function CartPage() {
               </div>
             </div>
 
-            <div className="mt-6 rounded-sm border border-(--color-border) bg-(--color-surface-light) p-4">
-              <p className="font-ui text-sm font-semibold uppercase tracking-[0.2em] text-(--color-brand-accent)">
-                Valores da peça
-              </p>
-
-              <div className="mt-3 space-y-2 text-sm text-(--color-text-secondary)">
-                <div className="flex justify-between">
-                  <span>Pix ou dinheiro</span>
-                  <span>R$ 50,00</span>
-                </div>
-
-                <div className="flex justify-between">
-                  <span>Cartão</span>
-                  <span>R$ 55,00</span>
-                </div>
-              </div>
+            <div className="mt-6 flex justify-between gap-4 font-semibold text-(--color-heading)">
+              <span>Subtotal dos produtos</span>
+              <span>{formatPrice(subtotal)}</span>
             </div>
 
             <Link
